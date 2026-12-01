@@ -1,4 +1,4 @@
 interface:
   display_name: "Socratic Review"
-  short_description: "Comprehension-gated code and paper review that teaches the work and blocks rubber-stamping"
-  default_prompt: "Use $socratic-review to review this code or paper: explicitly state what was changed and audited, build a 0-5 comprehension map, walk me through learning the core invariants, proofs, and failure modes one Socratic question at a time, and recommend DO NOT MERGE (or HOLD SUBMISSION) unless both technical soundness and my independent comprehension are verified."
+  short_description: "Attention-aware Socratic code and paper review: macro overview, chunk-by-chunk reading, and comprehension-gated merge verdicts"
+  default_prompt: "Use $socratic-review to review and read through this code or paper with me: state explicitly what was changed and audited, build a macro overview first, guide me chunk-by-chunk through the critical code hunks or proof passages within a bounded human attention window, verify my mastery on a 0-5 map, and recommend DO NOT MERGE (or HOLD SUBMISSION) unless both technical soundness and my independent comprehension are verified."
