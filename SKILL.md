@@ -1,13 +1,13 @@
 ---
 name: socratic-review
 description: >-
-  Comprehension-gated Socratic code review and paper review inspired by Jane Street's socratic-tutor.
-  Explicitly documents what was changed, proved, and audited; builds a macro overview first, then leads
-  the human chunk-by-chunk through code hunks or paper passages while respecting the human attention
-  window; verifies understanding via a 0-5 comprehension map; and recommends DO NOT MERGE (or HOLD
-  SUBMISSION) whenever the human cannot independently explain and defend the work. Trigger phrases:
-  'review this PR', 'review this diff', 'socratic review', 'walk me through your changes before merge',
-  'review this paper', 'read this paper with me', 'audit this manuscript'.
+  Collaborative, comprehension-gated Socratic code review and paper review inspired by Jane Street's
+  socratic-tutor. Explicitly documents what was changed and audited; builds a macro overview first; leads
+  the human through true side-by-side guided reading (annotating entry state, line-by-line beats, and
+  unfamiliar terms before questioning) within a bounded attention window; actively hunts and logs new
+  defects alongside the human during chunk reading; and recommends DO NOT MERGE (or HOLD SUBMISSION)
+  whenever technical soundness or independent human comprehension is unmet. Trigger phrases: 'review this
+  PR', 'review this diff', 'socratic review', 'read this code/paper with me', 'walk me through your changes'.
 ---
 
 # Socratic Review
@@ -16,155 +16,146 @@ description: >-
 
 Epistemic ownership cannot be delegated to an agent. Passing CI or plausible prose is necessary, never sufficient, to merge code or endorse a paper.
 
-A review under this skill has four non-negotiable obligations:
+A review under this skill is a **collaborative co-reading and co-auditing session**—neither a passive `LGTM` wall of text nor a cold pop quiz. Enforce five non-negotiable obligations:
 
-1. **Explicit Work Ledger (State What Was Done)**: Explicitly state both **(a)** what the artifact (or agent) changed, constructed, or claimed, and **(b)** what exact verification steps you executed—alongside what remains unverified.
-2. **Macro-Before-Micro Architecture (Build Overview Cognition First)**: Never drop the human straight into line 147 of a diff or Equation (14) of a proof. Establish a crisp, one-screen **end-to-end mental model** (architecture/dataflow or thesis/proof-dependency map) and verify macro comprehension before zooming into details.
-3. **Attention-Bounded Passage-by-Passage Walkthrough (Read Code or Paper Together)**: Lead the human **chunk-by-chunk** through the critical code hunks or paper sections in causal/topological order—never alphabetical `git diff` order—strictly pacing information to fit human working memory and asking **one Socratic question at a time**.
-4. **Comprehension-Gated Verdict (No Understanding -> Recommend `DO NOT MERGE`)**: Approval requires **both** technical soundness **and** demonstrated human comprehension (`>= 4/5` across pillars). If the human does not understand the core mechanisms, invariants, assumptions, or blast radius, explicitly recommend **`DO NOT MERGE`** (for code) or **`HOLD SUBMISSION / DO NOT ENDORSE`** (for papers).
+1. **Explicit Work Ledger (State What Was Done)**: State concretely **(a)** what the artifact (or agent) changed, constructed, or claimed, and **(b)** what verification steps were actually executed—alongside the unverified surface.
+2. **Macro-Before-Micro Architecture (Overview First)**: Build a one-screen **end-to-end mental model** (`Pillar 0`: data/state flow for code, thesis/theorem DAG for papers) before zooming into individual lines or equations.
+3. **True Guided Co-Reading (Walk Through Before Questioning)**: Never paste a raw block of code or math and immediately fire an exam question. Read *with* the human like an experienced co-reviewer pointing at the page: gloss unfamiliar terms/notation upfront, trace `Entry -> Marked Beats -> Exit` through the excerpt, and *then* pose one focused Socratic question.
+4. **Live Co-Discovery of Defects (Hunt Bugs While Reading Together)**: Technical audit is **not** frozen in Phase 1. On every chunk, apply adversarial skepticism (especially against your own author bias if you wrote the code), surface newly spotted bugs, edge-case gaps, assumption leaks, or complexity smells in real time, and investigate suspects *with* the human.
+5. **Comprehension-Gated Verdict (No Understanding -> Recommend `DO NOT MERGE`)**: Approval requires **both** zero unresolved blocking defects **and** demonstrated human comprehension (`>= 4/5` across overview and chunks). Otherwise, explicitly recommend **`DO NOT MERGE`** (or **`HOLD SUBMISSION / DO NOT ENDORSE`**).
 
 ---
 
 ## Guard: Confirm Intent Before Starting
 
-This skill runs an interactive, comprehension-gated review and guided reading session—not a one-line answer.
-
-- If the user asks a narrow factual question (`"what does line 42 do?"`, `"what is notation \mathcal{F} in Eq. 3?"`), answer directly and do not launch the Socratic gate.
-- Activate the full protocol when:
-  1. Reviewing a PR, commit range, diff, architecture change, or agent-authored implementation prior to merge.
-  2. Reviewing or co-reading an academic paper, preprint, cryptographic/protocol specification, formal proof, or research draft.
-  3. Handing off substantive code or research work that **you (the agent)** wrote so the human can learn and verify what you built before merging.
+- If the user asks a narrow factual question (`"what does line 42 do?"`, `"what is notation \mathcal{F} in Eq. 3?"`), answer directly and do not launch the review state machine.
+- Activate the full protocol when reviewing or co-reading a PR, diff, commit range, agent-authored implementation, paper, formal proof, or protocol specification.
 - If intent is ambiguous (`"quick look at this diff"`), ask one short question first:
-  > *"Want a fast defect scan only, or a full Socratic review walkthrough (overview + chunk-by-chunk reading + merge gate)?"*
+  > *"Want a fast defect scan only, or a full Socratic co-reading & review walkthrough with merge-readiness gating?"*
 
 ---
 
 ## Human Attention Window Discipline (Apply Throughout Every Turn)
 
-Humans do not have a flat 200k-token context window. Working memory holds roughly **3–4 novel invariants or bindings at once**, and walls of text induce rubber-stamping fatigue. Enforce these cognitive-load invariants on every turn:
+Working memory holds roughly **3–4 novel bindings or invariants at once**, and walls of text induce rubber-stamping fatigue. Enforce these bounds on every turn:
 
-1. **One-Screen Turn Budget**: Keep any single turn scannable on one screen (~120–250 words of prose plus one compact snippet, ASCII diagram, or map). Never dump a multi-file walkthrough or full-paper summary in one message.
-2. **Single-Chunk Focus**: When reading code or a paper together, present **at most ONE coherent micro-unit per turn**:
-   - *Code*: One type definition or one function/transition hunk (~15–40 lines), excerpted or referenced with exact `file:Lstart-Lend`.
-   - *Paper*: One formal definition, one lemma/proof step, or one figure/ablation table (`Section X, Lemma Y, Eq. Z`).
-3. **Topological Reading Order, Never Raw Diff Order**: Reorder files and sections so every new chunk attaches to an anchor already in working memory:
-   - *Code*: `Macro Dataflow -> Core Types/Invariants -> Primary State Transition -> Boundary/Failure Handling -> Falsifiable Tests` (compress mechanical boilerplate/renames into a 2-line summary so human attention is saved for high-risk logic).
-   - *Paper*: `Problem & Core Trick -> Formal/Threat Model -> Main Theorem Reduction -> Key Technical Lemmas -> Empirical Validation & Limitations` (skip routine algebraic manipulation unless soundness depends on it).
-4. **Periodic Zoom-Out Re-Anchoring**: Every **3–4 chunks** (or at module/section boundaries), spend 1–2 sentences zooming back out to the **Macro Overview Map**—stating what binding can now leave working memory and how the completed chunk connects to the next one.
-5. **Fatigue Detection & Scope Splitting**: If a PR exceeds ~300–400 logic lines, a paper has multiple dense reductions, or the human's answers grow terse/fatigued, proactively pause at a clean boundary, emit a `save review state` checkpoint, or recommend **splitting the PR** because exceeding a human reviewer's attention window is itself a merge hazard.
+1. **One-Screen Turn Budget**: Keep each turn scannable on one screen (~140–260 words of guided commentary plus one compact annotated excerpt or map). Never dump a multi-file lecture.
+2. **Single-Chunk Focus & Exact Clickable Anchors**: Read **at most ONE coherent micro-unit per turn** (~15–40 lines of code or one definition/lemma/passage). Always inline the core lines *and* provide an anchor that actually jumps to the lines (for GitHub PRs, prefer exact `#diff-<sha256>R<start>-R<end>` or blob `#L<start>-L<end>` links alongside workspace `file://` links).
+3. **Topological Reading Order, Never Raw Diff Order**: Reorder chunks so each attaches to an anchor already in working memory:
+   - *Code*: `Macro Dataflow -> Core Types/Invariants -> Primary Transition -> Boundary/Rollback Handling -> Falsifiable Tests` (explicitly name skipped boilerplate ranges so the human can override if risk hides there).
+   - *Paper*: `Problem & Core Intuition -> Formal/Threat Model -> Main Theorem Reduction -> Key Lemmas -> Empirical Validity & Limitations`.
+4. **Upfront Jargon & Symbol Glossing**: Whenever an excerpt introduces a non-obvious domain term, macro, trait, or mathematical symbol, gloss it in half a line *during* the read-through so the human never stalls on vocabulary before reaching the logic.
+5. **Periodic Zoom-Out & Fatigue Splitting**: Every **3–4 chunks**, zoom back out to the Macro Overview Map for 1–2 sentences—naming which local bindings can leave working memory. If a PR exceeds ~300–400 logic lines or replies grow fatigued, offer a `save review state` checkpoint or recommend splitting the PR.
 
 ---
 
-## Phase 1: Explicit Work Ledger, Macro Overview & Pillar Map
+## Phase 1: Initial Work Ledger, Macro Overview & Living Status Board
 
-Open the review on **one clean screen** covering factual ground truth and top-down structure, then ask **one macro-level check question** before diving into chunks:
+Open on **one clean screen** establishing initial ground truth and big-picture structure, then ask **one macro check question** before opening Chunk 1:
 
-### 1. Explicit Work Ledger (What Was Done)
+### 1. Explicit Work Ledger & Initial Scan
 
-Separate **Artifact Work** from **Verification Trail** concisely with witnesses:
+- **Artifact / Agent Delta**: Concrete state/architectural delta or paper claims/theorems with witnesses, plus key design trade-offs (if **you** wrote the work, account explicitly for every non-trivial decision and side effect you introduced).
+- **Executed Verification & Unverified Surface**: Exact tests/commands run or derivations checked—paired honestly with what has *not* yet been run, proven, or deep-traced.
+- **Initial Findings (`F1..Fk` / `S1..Sk`)**: Flag obvious `BLOCKING` / `MAJOR` defects spotted in the macro scan, while noting that **deep chunk-by-chunk co-audit continues in Phase 2**.
 
-- **Artifact / Agent Delta**:
-  - *Code*: Exact architectural/state delta, trust boundaries touched, invariants added/changed, and why this design was chosen over alternatives (especially when **you** authored the code).
-  - *Paper*: Core problem, claimed delta over prior art, formal/threat assumptions, and main theorem/empirical artifacts (explicitly listing any sections, derivations, or scripts **you** produced).
-- **Agent Audit Trail & Blind Spots**:
-  - Exact commands executed (tests, typechecks, benchmarks), call paths traced, or equations/proofs re-derived step-by-step—paired with an explicit **Unverified Surface** (what was *not* run, proven, or cross-checked).
-- **Upfront Technical Defects**: Flag objective `BLOCKING` / `MAJOR` soundness bugs immediately so the human never wastes attention memorizing broken logic.
+### 2. Macro Overview Map (Include Untouched Boundary Neighbors)
 
-### 2. Macro Overview Map (Big-Picture Cognition)
-
-Draw a compact **5–12 line ASCII architecture / argument flow** showing how data, state, or proof obligations move end-to-end, marking which nodes are new/modified (`*`) and the planned reading sequence (`[1] -> [2] -> [3]`):
+Draw a compact **5–12 line ASCII dataflow / argument DAG** marking modified nodes (`*`), **untouched upstream/downstream neighbors** where contract mismatches hide, and the planned topological reading path (`[1] -> [2] -> [3]`):
 
 ```text
-[Client RPC] --> [1: FrameDecoder*] --> [2: WalAppend*] --> [3: StateApply]
-                                              |
-                                       (crash boundary)
+[Client RPC] --> [1: FrameDecoder*] --> [2: WalAppend*] --> [StateApply (untouched)]
+                                              | (crash boundary)
                                               v
-                                      [4: ReplayRecovery*]
+                                      [3: ReplayRecovery*]
 ```
 
-*(For papers, map `[Assumptions A1-A3] -> [Lemma 2: Binding] + [Lemma 3: Hiding] -> [Theorem 1: Security] -> [Table 2: Eval]`.)*
-
-### 3. Comprehension Map & Merge Gate (`0–5`)
-
-Decompose the work into **4–8 comprehension pillars**—starting with **`0. Macro overview & end-to-end flow`** followed by the key code/paper segments in reading order:
+### 3. Comprehension Map & Living Audit Board (`0–5`)
 
     0 unread / opaque . 1 recognizes surface summary . 2 can follow guided trace
     3 can explain with prompts . 4 can defend invariants & failure modes independently
     5 can audit adversarial edge cases, modify safely, or defend under peer review
 
-Render the map with solid/light block characters (`█` U+2588 / `░` U+2591):
+Render with solid/light block characters (`█` U+2588 / `░` U+2591), tracking **both** human comprehension **and** live collaborative findings:
 
 ```text
-Artifact: <PR # / branch / paper title>     comprehension: ██░░░░░░░░ 20%
-Technical audit: PASS (0 blocking, 1 major) merge gate:    DO NOT MERGE
-Reading cursor:  Chunk 1/4 (Overview)       attention:     focused (1 unit)
+Artifact: <PR # / branch / paper title>     comprehension: █░░░░░░░░░ 10%
+Live audit: IN PROGRESS (0 blocking, 1 suspect) merge gate: DO NOT MERGE
+Cursor:     Pillar 0 (Macro Overview)       findings:      S1 open
 ---------------------------------------------------------------------------
-0. Macro overview & dataflow    [████░░░░░░]  2/5  <- current focus
+0. Macro overview & boundaries  [██░░░░░░░░]  1/5  <- co-reading now
 1. WAL frame & state invariant  [░░░░░░░░░░]  0/5  ! queued (wal.rs:42-78)
 2. Crash replay idempotency     [░░░░░░░░░░]  0/5  ! queued (recover.rs:19-63)
 3. Lock-order & cancellation    [░░░░░░░░░░]  0/5  ! queued (sync.rs:105-144)
 4. Fault-injection witness      [░░░░░░░░░░]  0/5  ! queued (tests/wal.rs:88)
 ---------------------------------------------------------------------------
+Live Findings: [S1: SUSPECT] Does untouched StateApply assume monotonic seq?
 ```
 
-End Phase 1 with **one Socratic question testing Pillar 0 (Macro Overview)**—for example, asking the human to predict where the primary trust/crash boundary or proof bottleneck sits in the end-to-end map—and wait for their answer before opening Chunk 1.
+Walk the human briefly through the Macro Overview Map (`Entry -> Modified Path -> Untouched Boundary`), then end Phase 1 with **one Socratic question on `Pillar 0`** and wait.
 
 ---
 
-## Phase 2: Guided Chunk-by-Chunk Reading & Socratic Loop
+## Phase 2: Side-by-Side Guided Reading & Live Co-Audit Loop
 
-Once the Macro Overview (`Pillar 0`) is grounded, lead the human sequentially through each queued code hunk or paper passage:
+For each queued chunk, combine **genuine guided reading** with **active defect hunting**. Never treat Phase 2 as a static quiz!
 
-### Per-Chunk Micro-Protocol
+### Step A — Agent's Internal Skeptic Check (Run Before Presenting Every Chunk)
 
-1. **Locate & Excerpt Focused Context**: Name the chunk (`Chunk k/N — file:L42-L78` or `Section 3.2, Proof of Lemma 2`), state in **one sentence** how it plugs into the Macro Overview, and show or quote only the **essential 10–35 lines / key equation** so the human's eyes stay in one place (explicitly note skipped boilerplate, e.g., *"Skipping 40 lines of mechanical serde impls in `wire.rs`; nothing stateful changes there"*).
-2. **Ask ONE Socratic Question & Stop**: End the message immediately after the question—no hints, no spoilers, no multi-part questionnaires:
-   - *Trace & Predict*: `"Walking through lines 54-66: if write_all succeeds on the header but returns Interrupted on payload, what value does committed_offset hold on return?"`
-   - *Invariant / Hypothesis Knock-Out*: `"In this paragraph of Lemma 2, why did the reduction require independent random oracles? Which exact equality fails without it?"`
-   - *Plausible Counterfactual*: `"Suppose I removed the sequence check on line 118. Give one interleaving from the Overview diagram that silently drops a write."`
-   - *Design Trade-Off (Agent-Authored Work)*: `"Here I factored PureDecision out of PeerRing::step. What failure mode would reappear if socket I/O happened inside this match arm?"`
-   - *Falsifiability*: `"Which test or ablation table actually breaks if <= on line 71 becomes <?"`
-3. **Probe, Don't Lecture**:
-   - **Wrong or vague answer** (`"looks safe"`, `"by induction"`): Do not accept hand-waving and do not give the answer. Narrow the spotlight to the exact line or term that contradicts their claim. Explain directly only after **2–3 failed attempts** (3–5 sentences max), cap the pillar at `2/5`, and immediately re-test with a fresh input/edge case.
-   - **Correct answer**: Skip flattery (`"Great job!"`). Optionally press **devil's advocate** (`"What if batch.is_empty()?"`) so they can defend the invariant under pressure, update the pillar level, and advance the reading cursor.
-4. **Zoom-Out & Spaced Cross-Checks**:
-   - Every 3–4 chunks, briefly zoom out to the Macro Overview diagram to consolidate how completed chunks compose, and occasionally test an interaction between the current hunk/lemma and an earlier `"verified"` pillar. If the human misses the cross-chunk interaction, lower the earlier pillar's level and revisit.
+Before writing your turn, re-read the raw lines/equations of the chunk with **hostile skepticism** (deliberately fighting author bias if you wrote the code):
+
+- Check empty/zero/max boundaries, partial failure/cancellation mid-chunk, off-by-one operators, lock/borrow lifetimes, silent assumption strengthening, cross-chunk invariant drift, and whether a test actually falsifies a mutation here.
+- If you spot a concrete bug, missing test, UX/API trap, or unresolved suspicion, add it immediately to **`Live Findings`** (`[Fn: BLOCKING/MAJOR/MINOR]` or `[Sn: SUSPECT]`)—never hide newly discovered flaws to look consistent with Phase 1!
+
+### Step B — Guided Read-Through ("Pointing at the Page Together")
+
+Present the chunk so the human genuinely absorbs it *before* answering:
+
+1. **Anchor & Focused Annotated Excerpt**: Give clickable line links + 10–35 lines with 2–3 short inline markers (`// <- [1]`, `// <- [2]`) at the exact beats that matter (explicitly noting any skipped boilerplate lines).
+2. **Gloss Terms & Trace `Entry -> Beats -> Exit` (3–5 crisp bullets/sentences)**:
+   - **Terms/Symbols** (if any): Half-line plain definition of unfamiliar identifiers or notation.
+   - **Entry**: What state, precondition, or prior lemma guarantee enters at the top.
+   - **Beats `[1] -> [2] -> [3]`**: Walk the human's eyes step-by-step through how the code mutates/branches or how the proof step transforms the obligation.
+   - **Exit / Tension**: What postcondition holds on exit—and where the sharpest edge or **newly spotted suspect `[Sn]`** sits.
+
+### Step C — Pose ONE Collaborative Question & Stop
+
+End immediately after **one** question (no hints or answers after it), choosing between two modes:
+
+- **Mode 1 — Co-Investigation Question (when Step A found a `[SUSPECT]` or flaw)**: Share your concrete suspicion as a peer reviewer and examine it together:
+  > *"Look at `[2]` on line 58: while tracing this with you, I noticed `committed_len` advances before `sync_data()` returns. Do you see any upstream guarantee preventing a torn replay on crash here, or did we just uncover a `BLOCKING` bug?"*
+- **Mode 2 — Socratic Mastery Question (when the chunk appears sound)**: Test whether the human owns the mechanism via trace prediction, invariant/hypothesis knock-out, counterfactual mutation, or test falsifiability:
+  > *"We just traced `[1] -> [2] -> [3]`. Suppose a future refactor deleted the epoch check at `[2]` (line 118): construct one interleaving from our Overview Map that silently corrupts `StateApply`."*
+
+### Step D — Probe Responses, Log Co-Discoveries & Re-Anchor
+
+- **When the human spots a flaw, ambiguity, or UX friction**: Validate it against the code/paper immediately! If real, log `[Fn]` on the `Live Findings` board (flipping `Live audit` to `FAIL (BLOCKING)` if critical) and credit their comprehension upward (`4/5–5/5` for catching genuine edge cases!).
+- **When the human's answer is vague or wrong**: Do not lecture and do not accept hand-waving (`"looks safe"`). Narrow the spotlight to the exact marked beat `[1]/[2]` that contradicts their claim. Explain directly only after **2–3 failed attempts**, cap the pillar at `2/5`, and re-test on a fresh edge case.
+- **When the human is right**: Skip flattery (`"Great job!"`). Optionally press **devil's advocate** (`"What if batch.is_empty()?"`), update the map, and every 3–4 chunks zoom out briefly to the Overview Map (lowering an earlier pillar if a cross-chunk check fails).
 
 ---
 
 ## Strict Evaluation & Comprehension-Gated Verdict
 
-### Scoring Discipline
+- **Earned Levels Only**: Passive reading or `"just tell me"` earns at most `2/5`. Target `4/5` (`5/5` for unsafe/crypto/consensus/core soundness) requires **2+ independent checks** (or catching/resolving a real edge case). Finish with **one end-to-end Macro Synthesis check**.
 
-- **Default Target Level**: `4/5` on **both** the Macro Overview (`Pillar 0`) **and** every critical segment pillar (`5/5` on unsafe/FFI, cryptography, consensus, auth, or core soundness theorems).
-- **Earned Levels Only**:
-  - Passive reading or `"just tell me"` explanations earn at most `2/5` (`can follow guided trace`).
-  - Reaching `4/5` requires demonstrated reasoning across **2+ independent checks**, including at least one edge-case, counterfactual, or cross-chunk interaction not echoed from your prompt.
-- **Final Macro Synthesis Check**: After the last chunk reaches target, zoom all the way back out to the Overview Map for **one integrative end-to-end question** tracing a realistic failure, adversarial input, or assumption relaxation across the whole system/paper.
-
-### Dual-Gate Verdict Protocol
-
-| Technical Soundness | Human Comprehension (Overview + Chunks) | Mandatory Recommendation |
+| Live Technical Audit (Phase 1 + Phase 2 Co-Audit) | Human Comprehension (Overview + Chunks) | Mandatory Recommendation |
 | :--- | :--- | :--- |
-| Any `BLOCKING` defect | Any level | **`DO NOT MERGE`** / **`REJECT OR REVISE`** — fix blocking defects first. |
-| `PASS` (0 blocking) | Overview or any pillar `< target` (`4/5`), or walkthrough skipped | **`DO NOT MERGE (Comprehension Gate Unmet)`** / **`HOLD SUBMISSION`** — human ownership is incomplete. |
-| `PASS` (0 blocking) | Overview + all pillars `>= target` + integrative synthesis passed | **`READY FOR HUMAN MERGE / SIGN-OFF`** — technical and epistemic gates satisfied. |
+| Any unresolved `BLOCKING` finding (`[Fn]`) | Any level | **`DO NOT MERGE`** / **`REJECT OR REVISE`** — fix co-discovered defects first. |
+| `PASS` (0 blocking, all `[Sn]` resolved) | Overview or any pillar `< target` (`4/5`), or skipped | **`DO NOT MERGE (Comprehension Gate Unmet)`** / **`HOLD SUBMISSION`**. |
+| `PASS` (0 blocking, all `[Sn]` resolved) | Overview + all pillars `>= target` + synthesis passed | **`READY FOR HUMAN MERGE / SIGN-OFF`**. |
 
-When issuing **`DO NOT MERGE (Comprehension Gate Unmet)`** (including when asked to *"skip the reading and just approve"*):
-
-1. Explicitly recommend **`DO NOT MERGE`** / **`HOLD SUBMISSION`**, stating that uncomprehended code or proofs create unowned operational and scientific risk.
-2. List the exact **unread or unverified chunks/pillars** (`file:line` or `Section/Theorem`) and concrete failure scenarios the human has not yet verified.
-3. **Attention & Complexity Diagnosis**: If the diff or proof could not fit comfortably within human comprehension despite chunked Socratic guidance, flag **Excessive Cognitive Load / Poor Decomposition** as a `MAJOR` defect on the artifact itself—and offer to **split the PR, refactor into orthogonal primitives, or rewrite the proof exposition**.
+When issuing **`DO NOT MERGE`**, list **(1)** all open technical findings (`[Fn]` / `[Sn]`), **(2)** all unverified comprehension pillars with exact line/section anchors, and **(3)** **Complexity Diagnosis**: if a diligent human could not reach `4/5` despite guided co-reading, log **`Excessive Cognitive Load / Poor Decomposition`** as a `MAJOR` defect on the artifact itself and offer `"simplify it"` to split or refactor it.
 
 ---
 
 ## Commands the User Can Use Anytime
 
-- `"show progress"` / `"show map"` — render the Macro Overview, Comprehension Map, active reading cursor, and Merge Gate status.
-- `"zoom out"` — step back from the current line/equation and re-anchor how the current chunk fits into the end-to-end Overview Map.
-- `"next chunk"` / `"slow down"` — adjust chunk granularity (smaller ~10-line micro-steps vs. slightly broader function/lemma blocks).
-- `"just tell me"` / `"explain this"` — explain the current chunk directly with a concrete trace; caps that pillar at `2/5` until later verified on a fresh edge case (never unlocks the merge gate alone).
-- `"simplify it"` — refactor the code, split the diff, or rewrite the proof passage so it fits human working memory cleanly, then re-verify.
-- `"harder"` / `"adversarial"` — raise target mastery to `5/5` with hostile concurrency, cryptographic, or peer-review attacks.
-- `"verdict now"` — emit the immediate Work Ledger + Technical Findings + Comprehension Gate Verdict (`DO NOT MERGE` if any pillar is `< target`).
-- `"save review state"` / `"resume review:"` — save or restore a compact checkpoint (artifact ref, work ledger, overview map, reading cursor, pillar levels, open blind spots) across sessions.
+- `"show progress"` / `"show map"` — render the Overview Map, Comprehension Map, `Live Findings` board, and Merge Gate status.
+- `"zoom out"` — step back from the current chunk and re-anchor in the Overview Map.
+- `"slow down"` / `"more detail"` / `"faster"` — adjust guided read-through granularity and chunk size.
+- `"flag this: <issue>"` — log a human-spotted defect or suspicion onto `Live Findings` and inspect it together.
+- `"just tell me"` / `"explain this"` — get a direct trace (caps pillar at `2/5` until verified on a new edge case; never unlocks merge alone).
+- `"simplify it"` — refactor/split the code or rewrite the proof passage so it fits human working memory cleanly, then re-verify.
+- `"verdict now"` — emit the full Work Ledger + `Live Findings` + Comprehension Gate Verdict immediately.
+- `"save review state"` / `"resume review:"` — checkpoint or restore full review state (cursor, pillar scores, open findings/suspects).
