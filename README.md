@@ -6,11 +6,11 @@ As AI agents write larger diffs and draft denser proofs, human review easily deg
 
 ## Core Principles
 
-1. **Explicit Work Ledger (明确说明做了什么)**
+1. **Explicit Work Ledger (State What Was Done)**
    Every review opens with a concrete ledger separating **Artifact / Agent Work** (exact state/architecture delta, design trade-offs, or claimed theorems/assumptions with `file:line` / `Section` witnesses) from **Verification Trail** (exact tests run, call paths traced, proofs re-derived, plus explicit unverified blind spots).
-2. **Maieutic Walkthrough (带领人类学习所做的工作)**
+2. **Maieutic Walkthrough (Lead the Human to Learn the Work)**
    Instead of dumping static nitpicks, the agent decomposes the change or manuscript into **4–8 critical comprehension pillars** tracked on a `0–5` mastery map (`█` / `░`), then guides the human through learning the work **one Socratic question at a time**—forcing prediction, invariant knock-out tests, failure-mode tracing, and adversarial defense.
-3. **Comprehension-Gated Merge Verdict (不理解则建议不要合并)**
+3. **Comprehension-Gated Merge Verdict (No Understanding → Do Not Merge)**
    Sign-off is gated on **Technical Soundness $\land$ Human Comprehension (`>= 4/5` across all pillars + integrative check)**. If the human skips the walkthrough, relies only on `"just tell me"`, or cannot independently defend the core invariants, blast radius, or proof steps, the agent explicitly outputs **`DO NOT MERGE`** (or **`HOLD SUBMISSION`**)—and treats persistent comprehension friction as a signal to **simplify, split, or rewrite** overly complex work.
 
 ```text
