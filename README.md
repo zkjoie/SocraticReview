@@ -1,36 +1,37 @@
 # SocraticReview
 
-**SocraticReview** (`socratic-review`) is an Agent Skill for **comprehension-gated code review and paper review**, inspired by [Jane Street's `agent_skills` (`socratic-tutor`)](https://github.com/janestreet/agent_skills).
+**SocraticReview** (`socratic-review`) is an Agent Skill for **collaborative, comprehension-gated code review and paper review**, inspired by [Jane Street's `agent_skills` (`socratic-tutor`)](https://github.com/janestreet/agent_skills).
 
-As AI agents generate larger diffs and draft denser manuscripts, human review easily degrades into cognitive overload and passive `LGTM` rubber-stamping. SocraticReview enforces a strict epistemic rule: **no code should be merged and no paper should be endorsed unless a human holds both the macro overview and the critical local invariants in their own head.**
+Most AI reviews fail at one of two extremes: either dumping a passive wall of `LGTM` prose that induces human rubber-stamping, or acting like a cold exam bot that quizzes the human without guiding them or catching deeper flaws itself. SocraticReview turns the agent into an **attentive, skeptical co-reviewer sitting beside you**: reading passage-by-passage together, actively hunting new defects as you trace each chunk, and refusing to recommend merge until **both** technical soundness and genuine human comprehension hold.
 
 ## Core Principles
 
 1. **Explicit Work Ledger (State What Was Done)**
-   Every review opens with a concise ledger separating **Artifact / Agent Work** (exact architectural/state delta, design trade-offs, or claimed theorems/assumptions with `file:line` / `Section` witnesses) from **Verification Trail** (exact tests run, call paths traced, proofs re-derived, plus explicit unverified blind spots).
-2. **Macro Overview Before Micro Details (Top-Down Mental Model)**
-   Before touching individual lines or equations, the agent builds a one-screen **Macro Overview Map** (end-to-end data/control flow for code; thesis and theorem-dependency DAG for papers) and verifies big-picture understanding first.
-3. **Attention-Bounded Chunk-by-Chunk Reading (Respect the Human Attention Window)**
-   Instead of dumping walls of review prose or following alphabetical `git diff` order, the agent leads the human **passage-by-passage / hunk-by-hunk** in causal/topological order—showing **at most one focused ~15–40 line code hunk or one lemma/passage per turn**, compressing mechanical boilerplate, zooming back out every 3–4 chunks to prevent getting lost in the trees, and asking **one Socratic question at a time**.
-4. **Comprehension-Gated Merge Verdict (No Understanding -> Do Not Merge)**
-   Sign-off requires **Technical Soundness $\land$ Human Comprehension (`>= 4/5` across overview + chunk pillars + integrative synthesis)**. If the human skips the walkthrough, relies only on `"just tell me"`, or cannot independently defend the core invariants, blast radius, or proof steps, the agent explicitly outputs **`DO NOT MERGE`** (or **`HOLD SUBMISSION`**)—and flags excessive cognitive load as a signal to **split, simplify, or rewrite** the work.
+   Every review opens with a concrete ledger separating **Artifact / Agent Work** (exact architectural/state delta, design trade-offs, or claimed theorems/assumptions) from **Verification Trail** (exact tests run, call paths traced, derivations checked, plus the unverified surface).
+2. **Macro Overview Before Micro Details (`Pillar 0`)**
+   Before touching individual lines or equations, build a one-screen **Macro Overview Map**—including untouched upstream/downstream neighbors where silent contract breaks hide—and ground big-picture cognition first.
+3. **True Side-by-Side Guided Co-Reading (Walk Through Before Questioning)**
+   Instead of pasting raw code and immediately firing a quiz question, the agent bounds every chunk **by working-memory load (`<= 3–4` novel bindings/symbols, splitting out notation/type setup first on dense proofs or macros)** in causal/topological order: glossing unfamiliar terms upfront, marking 2–3 key beats (`<- [1]`, `<- [2]`), tracing `Entry -> Beats -> Exit`, zooming out every 3–4 chunks, and *then* asking **one focused Socratic question**.
+4. **Live Collaborative Defect Discovery (Hunt Bugs Together While Protecting Attention)**
+   Technical audit is never frozen in Phase 1. Before every chunk, the agent runs an adversarial skeptic pass—exhausting tool-based checks first on code (so lazy guesses never waste human attention), surfacing assumption/proof suspects (`[Sn: SUSPECT]`) for discussion on papers, offering to halt immediately if a confirmed `BLOCKING` defect invalidates downstream chunks, and tracking everything on a **`Live Findings`** board.
+5. **Comprehension-Gated Merge Verdict (No Understanding or Open Suspects -> Do Not Merge)**
+   Sign-off requires **Zero Blocking Findings $\land$ Zero Open Suspects $\land$ Human Comprehension (`>= 4/5` across overview + chunks + synthesis)**. If any gate fails, the agent explicitly outputs **`DO NOT MERGE`** (or **`HOLD SUBMISSION`**)—and treats persistent human cognitive overload as a `MAJOR` decomposition defect (`"simplify it"`).
 
 ```text
 Artifact: PR #142 (WAL crash recovery)      comprehension: ████░░░░░░ 40%
-Technical audit: PASS (0 blocking, 1 major) merge gate:    DO NOT MERGE
-Reading cursor:  Chunk 2/4 (recover.rs)     attention:     focused (1 hunk)
+Live audit: IN PROGRESS (0 blocking, 1 suspect) merge gate: DO NOT MERGE
+Cursor:     Chunk 2/4 (recover.rs:19-63)    findings:      S1 under check
 ---------------------------------------------------------------------------
-0. Macro overview & dataflow    [████████░░]  4/5  * verified
+0. Macro overview & boundaries  [████████░░]  4/5  * verified
 1. WAL frame & state invariant  [████████░░]  4/5  * verified (wal.rs:42-78)
-2. Crash replay idempotency     [██████░░░░]  3/5  <- current focus
+2. Crash replay idempotency     [██████░░░░]  3/5  <- co-reading + S1 check
 3. Lock-order & cancellation    [░░░░░░░░░░]  0/5  ! queued (sync.rs:105-144)
 4. Fault-injection witness      [░░░░░░░░░░]  0/5  ! queued (tests/wal.rs:88)
 ---------------------------------------------------------------------------
+Live Findings: [S1: SUSPECT] recover.rs:47 advances offset before fsync?
 ```
 
 ## Package Structure
-
-The repository follows the standard `SKILL.md` package shape:
 
 ```text
 SocraticReview/
@@ -45,8 +46,6 @@ Use symlinks during installation so every agent runtime shares the same working 
 
 ## Antigravity
 
-Antigravity discovers global skills from `~/.gemini/config/skills/<skill-name>/SKILL.md` and workspace skills from `.agents/skills/<skill-name>/SKILL.md`.
-
 Install globally for Antigravity:
 
 ```bash
@@ -56,8 +55,6 @@ ln -s "$(pwd)" ~/.gemini/config/skills/socratic-review
 ```
 
 ## Claude Code
-
-Claude Code discovers personal skills from `~/.claude/skills/<skill-name>/SKILL.md` and project skills from `.claude/skills/<skill-name>/SKILL.md`.
 
 Install for all Claude Code projects:
 
@@ -74,8 +71,6 @@ Invoke explicitly in Claude Code:
 ```
 
 ## Codex
-
-Codex discovers user-level skills from `~/.agents/skills` and repository-scoped skills from `.agents/skills`.
 
 Install for all Codex projects:
 
@@ -119,21 +114,22 @@ hermes --skills socratic-review
 
 ## Plain Chatbots
 
-Paste the body of [`SKILL.md`](./SKILL.md) into a system or custom prompt, followed by the diff, PR, or paper you want to review.
+Paste the body of [`SKILL.md`](./SKILL.md) into a system or custom prompt, followed by the diff, PR, or paper you want to review together.
 
 ## Interactive Session Commands
 
 During a Socratic Review session, you can say at any time:
 
-- `"show progress"` / `"show map"` — render the Macro Overview, Comprehension Map, active reading cursor, and Merge Gate status
-- `"zoom out"` — step back from the current line/equation and re-anchor how it fits into the Overview Map
-- `"next chunk"` / `"slow down"` — adjust reading chunk granularity to match your current attention budget
-- `"just tell me"` / `"explain this"` — get a direct explanation (caps pillar at `2/5` until verified on a new edge case; does not bypass the merge gate)
+- `"show progress"` / `"show map"` — render the Overview Map, Comprehension Map, `Live Findings` board, and Merge Gate status
+- `"zoom out"` — step back from the current chunk and re-anchor in the Overview Map
+- `"slow down"` / `"more detail"` / `"faster"` — adjust guided read-through granularity and chunk size
+- `"flag this: <issue>"` — log a human-spotted defect or suspicion onto `Live Findings` and inspect it together
+- `"harder"` / `"adversarial"` — raise target mastery to `5/5` with hostile concurrency, cryptographic, or peer-review attacks
+- `"just tell me"` / `"explain this"` — get a direct trace (caps pillar at `2/5` until verified on a new edge case; does not bypass the merge gate)
 - `"simplify it"` — ask the agent to refactor/split the code or rewrite the proof passage so it fits human working memory
-- `"harder"` / `"adversarial"` — raise target mastery to `5/5`
-- `"verdict now"` — emit the immediate Technical + Comprehension Gate verdict (`DO NOT MERGE` if comprehension is incomplete)
-- `"save review state"` / `"resume review:"` — pause and resume across sessions without losing your reading cursor
+- `"verdict now"` — emit the immediate Work Ledger + `Live Findings` + Comprehension Gate verdict (`DO NOT MERGE` if any gate is unmet)
+- `"save review state"` / `"resume review:"` — pause and resume across sessions with ledger, overview map, cursor, scores, and open findings intact
 
 ## Prior Art & Attribution
 
-Inspired by [Jane Street's `agent_skills` (`socratic-tutor`)](https://github.com/janestreet/agent_skills), adapted from general topic tutoring into attention-aware guided reading, epistemic ownership, and merge-readiness gating for engineering code reviews and academic paper reviews.
+Inspired by [Jane Street's `agent_skills` (`socratic-tutor`)](https://github.com/janestreet/agent_skills), adapted from general topic tutoring into side-by-side guided co-reading, live collaborative defect discovery, attention-window pacing, and comprehension-gated merge verdicts for code reviews and academic paper reviews.

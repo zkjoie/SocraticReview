@@ -1,4 +1,4 @@
 interface:
   display_name: "Socratic Review"
-  short_description: "Attention-aware Socratic code and paper review: macro overview, chunk-by-chunk reading, and comprehension-gated merge verdicts"
-  default_prompt: "Use $socratic-review to review and read through this code or paper with me: state explicitly what was changed and audited, build a macro overview first, guide me chunk-by-chunk through the critical code hunks or proof passages within a bounded human attention window, verify my mastery on a 0-5 map, and recommend DO NOT MERGE (or HOLD SUBMISSION) unless both technical soundness and my independent comprehension are verified."
+  short_description: "Side-by-side guided co-reading, live collaborative bug hunting, attention-window pacing, and comprehension-gated merge verdicts"
+  default_prompt: "Use $socratic-review to co-read and audit this code or paper with me: state explicitly what was changed and verified, build a macro overview first, guide me side-by-side through each chunk (annotating entry state, marked beats, and terms before asking one Socratic question), actively hunt and log new defects or suspects as we read together, and recommend DO NOT MERGE (or HOLD SUBMISSION) unless both live technical soundness and my independent comprehension are verified."
