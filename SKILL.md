@@ -40,7 +40,7 @@ A review under this skill is a **collaborative co-reading and co-auditing sessio
 Working memory holds roughly **3–4 novel bindings or invariants at once**, and walls of text induce rubber-stamping fatigue. Enforce these bounds on every turn:
 
 1. **One-Screen Turn Budget**: Keep each turn scannable on one screen (~140–260 words of guided commentary plus one compact annotated excerpt or map). Never dump a multi-file lecture.
-2. **Single-Chunk Focus & Exact Clickable Anchors**: Read **at most ONE coherent micro-unit per turn** (~15–40 lines of code or one definition/lemma/passage). Always inline the core lines *and* provide an anchor that actually jumps to the lines (for GitHub PRs, prefer exact `#diff-<sha256>R<start>-R<end>` or blob `#L<start>-L<end>` links alongside workspace `file://` links).
+2. **Binding-Bounded Single-Chunk Focus & Exact Anchors**: Bound every chunk **primarily by working-memory load (`<= 3–4` novel bindings, invariants, or symbols)**—treating `~15–40` lines of code or one lemma only as an upper ceiling when symbol density is low. If a 10-line proof or macro packs 6+ new symbols/types, **split out a standalone Notation / Type Setup micro-chunk first**. Always inline the core lines *and* provide a working line anchor (for GitHub PRs, prefer `#diff-<sha256>R<start>-R<end>` or blob `#L<start>-L<end>` alongside workspace `file://` links).
 3. **Topological Reading Order, Never Raw Diff Order**: Reorder chunks so each attaches to an anchor already in working memory:
    - *Code*: `Macro Dataflow -> Core Types/Invariants -> Primary Transition -> Boundary/Rollback Handling -> Falsifiable Tests` (explicitly name skipped boilerplate ranges so the human can override if risk hides there).
    - *Paper*: `Problem & Core Intuition -> Formal/Threat Model -> Main Theorem Reduction -> Key Lemmas -> Empirical Validity & Limitations`.
@@ -102,10 +102,12 @@ For each queued chunk, combine **genuine guided reading** with **active defect h
 
 ### Step A — Agent's Internal Skeptic Check (Run Before Presenting Every Chunk)
 
-Before writing your turn, re-read the raw lines/equations of the chunk with **hostile skepticism** (deliberately fighting author bias if you wrote the code):
+Before writing your turn, audit the chunk with **hostile skepticism** (deliberately fighting author bias if you wrote the work) while protecting scarce human attention from lazy false alarms:
 
-- Check empty/zero/max boundaries, partial failure/cancellation mid-chunk, off-by-one operators, lock/borrow lifetimes, silent assumption strengthening, cross-chunk invariant drift, and whether a test actually falsifies a mutation here.
-- If you spot a concrete bug, missing test, UX/API trap, or unresolved suspicion, add it immediately to **`Live Findings`** (`[Fn: BLOCKING/MAJOR/MINOR]` or `[Sn: SUSPECT]`)—never hide newly discovered flaws to look consistent with Phase 1!
+- Check empty/zero/max boundaries, partial failure/cancellation mid-chunk, off-by-one operators, lock/borrow lifetimes, silent assumption strengthening, cross-chunk invariant drift, and test falsifiability.
+- **Verify Mechanically First on Code, Co-Investigate Open Claims on Papers**:
+  - *Code (when file/search/test tools exist)*: Never offload a lazy guess onto the human! Read upstream callers, check types, or run a targeted test *first*; log confirmed defects as `[Fn]` (citing what you checked), and reserve `[Sn: SUSPECT]` strictly for genuine runtime, concurrency, or domain-intent ambiguities that tools alone cannot settle.
+  - *Papers / Specs*: Because no compiler checks prose assumptions, hidden strengthenings, proof leaps, or baseline fairness, log concrete model/proof suspicions as `[Sn: SUSPECT]` to examine side-by-side with the human.
 
 ### Step B — Guided Read-Through ("Pointing at the Page Together")
 
@@ -127,9 +129,9 @@ End immediately after **one** question (no hints or answers after it), choosing 
 - **Mode 2 — Socratic Mastery Question (when the chunk appears sound)**: Test whether the human owns the mechanism via trace prediction, invariant/hypothesis knock-out, counterfactual mutation, or test falsifiability:
   > *"We just traced `[1] -> [2] -> [3]`. Suppose a future refactor deleted the epoch check at `[2]` (line 118): construct one interleaving from our Overview Map that silently corrupts `StateApply`."*
 
-### Step D — Probe Responses, Log Co-Discoveries & Re-Anchor
+### Step D — Probe Responses, Log Co-Discoveries & Guard Attention
 
-- **When the human spots a flaw, ambiguity, or UX friction**: Validate it against the code/paper immediately! If real, log `[Fn]` on the `Live Findings` board (flipping `Live audit` to `FAIL (BLOCKING)` if critical) and credit their comprehension upward (`4/5–5/5` for catching genuine edge cases!).
+- **When a defect is confirmed (by human or agent)**: Log `[Fn]` on `Live Findings` (crediting human comprehension `4/5–5/5` when they catch a real edge case). **BLOCKING Circuit Breaker**: If a confirmed `BLOCKING` defect invalidates downstream chunks that will now be rewritten, flip `Live audit` to `FAIL (BLOCKING)` and **immediately ask whether to halt walkthrough and fix first** rather than wasting human attention reading doomed downstream logic.
 - **When the human's answer is vague or wrong**: Do not lecture and do not accept hand-waving (`"looks safe"`). Narrow the spotlight to the exact marked beat `[1]/[2]` that contradicts their claim. Explain directly only after **2–3 failed attempts**, cap the pillar at `2/5`, and re-test on a fresh edge case.
 - **When the human is right**: Skip flattery (`"Great job!"`). Optionally press **devil's advocate** (`"What if batch.is_empty()?"`), update the map, and every 3–4 chunks zoom out briefly to the Overview Map (lowering an earlier pillar if a cross-chunk check fails).
 
@@ -141,9 +143,10 @@ End immediately after **one** question (no hints or answers after it), choosing 
 
 | Live Technical Audit (Phase 1 + Phase 2 Co-Audit) | Human Comprehension (Overview + Chunks) | Mandatory Recommendation |
 | :--- | :--- | :--- |
-| Any unresolved `BLOCKING` finding (`[Fn]`) | Any level | **`DO NOT MERGE`** / **`REJECT OR REVISE`** — fix co-discovered defects first. |
-| `PASS` (0 blocking, all `[Sn]` resolved) | Overview or any pillar `< target` (`4/5`), or skipped | **`DO NOT MERGE (Comprehension Gate Unmet)`** / **`HOLD SUBMISSION`**. |
-| `PASS` (0 blocking, all `[Sn]` resolved) | Overview + all pillars `>= target` + synthesis passed | **`READY FOR HUMAN MERGE / SIGN-OFF`**. |
+| Any unresolved `BLOCKING` finding (`[Fn]`) | Any level | **`DO NOT MERGE`** / **`REJECT OR REVISE`** — fix blocking defects first. |
+| `0` blocking, but `>= 1` open `[Sn: SUSPECT]` | Any level | **`DO NOT MERGE (Unresolved Suspects)`** / **`HOLD SUBMISSION`** — close `[Sn]` first. |
+| `PASS` (`0` blocking, `0` open `[Sn]`) | Overview or any pillar `< target` (`4/5`), or skipped | **`DO NOT MERGE (Comprehension Gate Unmet)`** / **`HOLD SUBMISSION`**. |
+| `PASS` (`0` blocking, `0` open `[Sn]`) | Overview + all pillars `>= target` + synthesis passed | **`READY FOR HUMAN MERGE / SIGN-OFF`**. |
 
 When issuing **`DO NOT MERGE`**, list **(1)** all open technical findings (`[Fn]` / `[Sn]`), **(2)** all unverified comprehension pillars with exact line/section anchors, and **(3)** **Complexity Diagnosis**: if a diligent human could not reach `4/5` despite guided co-reading, log **`Excessive Cognitive Load / Poor Decomposition`** as a `MAJOR` defect on the artifact itself and offer `"simplify it"` to split or refactor it.
 
@@ -155,7 +158,8 @@ When issuing **`DO NOT MERGE`**, list **(1)** all open technical findings (`[Fn]
 - `"zoom out"` — step back from the current chunk and re-anchor in the Overview Map.
 - `"slow down"` / `"more detail"` / `"faster"` — adjust guided read-through granularity and chunk size.
 - `"flag this: <issue>"` — log a human-spotted defect or suspicion onto `Live Findings` and inspect it together.
+- `"harder"` / `"adversarial"` — raise target mastery to `5/5` with hostile concurrency, cryptographic, or peer-review attacks.
 - `"just tell me"` / `"explain this"` — get a direct trace (caps pillar at `2/5` until verified on a new edge case; never unlocks merge alone).
 - `"simplify it"` — refactor/split the code or rewrite the proof passage so it fits human working memory cleanly, then re-verify.
 - `"verdict now"` — emit the full Work Ledger + `Live Findings` + Comprehension Gate Verdict immediately.
-- `"save review state"` / `"resume review:"` — checkpoint or restore full review state (cursor, pillar scores, open findings/suspects).
+- `"save review state"` / `"resume review:"` — checkpoint or restore full review state (artifact ref, work ledger, overview map, cursor, pillar scores, open findings/suspects).

@@ -11,11 +11,11 @@ Most AI reviews fail at one of two extremes: either dumping a passive wall of `L
 2. **Macro Overview Before Micro Details (`Pillar 0`)**
    Before touching individual lines or equations, build a one-screen **Macro Overview Map**—including untouched upstream/downstream neighbors where silent contract breaks hide—and ground big-picture cognition first.
 3. **True Side-by-Side Guided Co-Reading (Walk Through Before Questioning)**
-   Instead of pasting raw code and immediately firing a quiz question, the agent guides your eyes through **one chunk (~15–40 lines or one lemma) per turn** in causal/topological order: glossing unfamiliar terms/notation upfront, marking 2–3 key beats (`<- [1]`, `<- [2]`), tracing `Entry -> Beats -> Exit`, zooming out every 3–4 chunks to respect human working memory, and *then* asking **one focused Socratic question**.
-4. **Live Collaborative Defect Discovery (Hunt Bugs Together While Reading)**
-   Technical audit is never frozen in Phase 1. Before and during every chunk, the agent runs an adversarial skeptic pass (deliberately fighting author bias on AI-written code), maintains a **`Live Findings`** board (`[Fn: BLOCKING/MAJOR/MINOR]`, `[Sn: SUSPECT]`), and asks **co-investigation questions** whenever a concrete edge case, race condition, or proof gap emerges mid-read.
-5. **Comprehension-Gated Merge Verdict (No Understanding -> Do Not Merge)**
-   Sign-off requires **Zero Blocking Live Findings $\land$ Human Comprehension (`>= 4/5` across overview + chunks + synthesis)**. If either gate fails, the agent explicitly outputs **`DO NOT MERGE`** (or **`HOLD SUBMISSION`**)—and treats persistent human cognitive overload as a `MAJOR` decomposition defect (`"simplify it"`).
+   Instead of pasting raw code and immediately firing a quiz question, the agent bounds every chunk **by working-memory load (`<= 3–4` novel bindings/symbols, splitting out notation/type setup first on dense proofs or macros)** in causal/topological order: glossing unfamiliar terms upfront, marking 2–3 key beats (`<- [1]`, `<- [2]`), tracing `Entry -> Beats -> Exit`, zooming out every 3–4 chunks, and *then* asking **one focused Socratic question**.
+4. **Live Collaborative Defect Discovery (Hunt Bugs Together While Protecting Attention)**
+   Technical audit is never frozen in Phase 1. Before every chunk, the agent runs an adversarial skeptic pass—exhausting tool-based checks first on code (so lazy guesses never waste human attention), surfacing assumption/proof suspects (`[Sn: SUSPECT]`) for discussion on papers, offering to halt immediately if a confirmed `BLOCKING` defect invalidates downstream chunks, and tracking everything on a **`Live Findings`** board.
+5. **Comprehension-Gated Merge Verdict (No Understanding or Open Suspects -> Do Not Merge)**
+   Sign-off requires **Zero Blocking Findings $\land$ Zero Open Suspects $\land$ Human Comprehension (`>= 4/5` across overview + chunks + synthesis)**. If any gate fails, the agent explicitly outputs **`DO NOT MERGE`** (or **`HOLD SUBMISSION`**)—and treats persistent human cognitive overload as a `MAJOR` decomposition defect (`"simplify it"`).
 
 ```text
 Artifact: PR #142 (WAL crash recovery)      comprehension: ████░░░░░░ 40%
@@ -124,10 +124,11 @@ During a Socratic Review session, you can say at any time:
 - `"zoom out"` — step back from the current chunk and re-anchor in the Overview Map
 - `"slow down"` / `"more detail"` / `"faster"` — adjust guided read-through granularity and chunk size
 - `"flag this: <issue>"` — log a human-spotted defect or suspicion onto `Live Findings` and inspect it together
+- `"harder"` / `"adversarial"` — raise target mastery to `5/5` with hostile concurrency, cryptographic, or peer-review attacks
 - `"just tell me"` / `"explain this"` — get a direct trace (caps pillar at `2/5` until verified on a new edge case; does not bypass the merge gate)
 - `"simplify it"` — ask the agent to refactor/split the code or rewrite the proof passage so it fits human working memory
-- `"verdict now"` — emit the immediate Work Ledger + `Live Findings` + Comprehension Gate verdict (`DO NOT MERGE` if either gate is unmet)
-- `"save review state"` / `"resume review:"` — pause and resume across sessions with cursor, scores, and open findings intact
+- `"verdict now"` — emit the immediate Work Ledger + `Live Findings` + Comprehension Gate verdict (`DO NOT MERGE` if any gate is unmet)
+- `"save review state"` / `"resume review:"` — pause and resume across sessions with ledger, overview map, cursor, scores, and open findings intact
 
 ## Prior Art & Attribution
 
